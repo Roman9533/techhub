@@ -1,3 +1,15 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+/* Пути сканирования шаблонов */
+@source "../../templates";
+@source "../../reviews/templates";
+@source "../../diary/templates";
+
+/* Дизайн-токены GameCritic */
+@theme {
+    --color-game-primary: #7c3aed;
+    --color-game-secondary: #06b6d4;
+    --color-game-accent: #f59e0b;
+    --color-game-dark: #111827;
+    --color-game-surface: #1f2937;
+}

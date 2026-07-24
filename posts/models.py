@@ -29,6 +29,13 @@ class Post(TimeStampedModel):
     # editable=False: Запрещает изменение ID в админке или формах.
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
+    cover_image = models.ImageField(
+        upload_to='posts/covers/%Y/%m/',
+        blank=True,
+        null=True,
+        verbose_name="Обложка"
+    )
+
     # settings.AUTH_USER_MODEL: вернет строку 'auth.User'
     # on_delete=models.CASCADE: если удалят пользователя, все его статьи исчезнут из базы
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='posts', verbose_name='Автор')

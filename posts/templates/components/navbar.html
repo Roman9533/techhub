@@ -1,3 +1,4 @@
+{% load post_tags %}
 <header class="z-50 text-white bg-slate-900 shadow-md sticky top-0">
   <div class="container mx-auto px-6 py-4 flex items-center justify-between">
     <a
@@ -12,14 +13,30 @@
       <a href="#" class="transition-colors hover:text-blue-400">Авторы</a>
       <a href="#" class="transition-colors hover:text-blue-400">О проекте</a>
     </nav>
+    
+    <div class="flex items-center space-x-4">
+      {% if user.is_authenticated %}
 
-    <div class="flex items-center">
-      <a
-        href="#"
-        class="px-5 py-2 text-white font-medium bg-blue-600 rounded-lg transition-all shadow-md hover:bg-blue-700"
-      >
-        Войти
-      </a>
+    <a href="{% url 'posts:create' %}" class="hidden sm:inline-flex items-center text-sm font-semibold text-slate-300 hover:text-white transition-colors">
+                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                Написать статью
+            </a>
+
+    <div class="flex items-center space-x-3 pl-4 border-1 border-slate-700">
+      <span class="text-sm font-medium text-slate-200">{{ user.username }}</span>
+      {% user_avatar user "w-8 h-8 text-sm" %}
+
+      <form action="{% url 'users:logout' %}" method="POST" class="inline">
+        {% csrf_token %}
+        <button type="submit" class="text-xs text-red-400 hover:text-red-300 ml-2 font-medium">Выйти</button>
+      </form>
     </div>
+  {% else %} 
+    <a href="{% url 'users:login' %}" class="text-sm font-medium text-slate-300 hover:text-white transition-colors">Войти</a>
+    <a href="{% url 'users:register' %}" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg text-sm font-semibold transition-all shadow-sm">
+      Регистрация
+    </a>
+    {% endif %}
   </div>
+</div>
 </header>
