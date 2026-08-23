@@ -1,5 +1,5 @@
 from django import forms
-from .models import Post
+from .models import Post, Comment
 
 class PostForm(forms.ModelForm):
     class Meta:
@@ -12,11 +12,11 @@ class PostForm(forms.ModelForm):
             'id': 'image-upload-input'
         }),
         'title': forms.TextInput(attrs={
-            'class': 'w-full px-4 py-3 rounded=xl border border-slate-300 focus:border-blue-500 focus:ring-2 outline-none transition-all',
+            'class': 'w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 outline-none transition-all',
             'placeholder': 'Например: Архитектура микросервисов'
         }),
         'content': forms.Textarea(attrs={
-            'class': 'w-full px-4 py-3 rounded=xl border border-slate-300 focus:border-blue-500 focus:ring-2 outline-none transition-all',
+            'class': 'w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 outline-none transition-all',
             'placeholder': 'Напишите текст статьи здесь...'
         }),
         'is_published': forms.CheckboxInput(attrs={
@@ -29,3 +29,18 @@ class PostForm(forms.ModelForm):
         'content': 'Текст публикации',
         'is_published': 'Опубликовать сразу?'
     }
+
+class CommentForm(forms.ModelForm):
+    class Meta:
+        model = Comment
+        fields = ['body']
+        widgets = {
+            'body': forms.Textarea(attrs={
+                'class': 'w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all resize-none',
+                'placeholder': 'Навписать комментарий...',
+                'rows': 3,
+            })
+        }
+        labels = {
+            'body': ''
+        } 

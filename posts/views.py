@@ -2,22 +2,49 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.http import HttpResponseForbidden
 from django.contrib.auth.decorators import login_required
 from .models import Post
-from .forms import PostForm
+from .forms import PostForm, CommentForm
 
 def post_list_view(request):
-    posts = Post.objects.filter(is_published=True).select_related('author')
+    feed_type = request.GET.get('feed', 'all')
+
+    if feed_type == 'following' and request.user.is_authenticated:
+        posts = Post.objects.filter(
+            is_published=True,
+            author__profile__in=request.user.profile.follows.all()
+        ).order_by('-created_at')
+    else:
+        posts = Post.objects.filter(is_published=True).order_by('-created_at')
 
     context = {
         'posts': posts,
+        'feed_type': feed_type
     }
 
     return render(request, 'posts/post_list.html', context)
 
 def post_detail_view(request, post_slug):
     post = get_object_or_404(Post, slug=post_slug, is_published=True)
+    comments = post.comments.all()
 
+    if request.method == 'POST':
+        if request.user.is_authenticated:
+            form = CommentForm(request.POST)
+            if form.is_valid():
+                new_comment = form.save(commit=False)
+                new_comment.post = post
+                new_comment.author = request.user
+                new_comment.save()
+
+                return redirect('posts:detail', post_slug=post.slug)
+        else:
+            return redirect('users:login')
+    else:
+        form = CommentForm()
+        
     context = {
         'posts': post,
+        'comments': comments,
+        'form': form,
     }
 
     return render(request, 'posts/post_detail.html', context)
@@ -74,3 +101,14 @@ def post_delete_view(request, post_slug):
         return redirect('posts:list')
     
     return render(request, 'posts/post_confirm_delete.html', {'post': post})
+
+@login_required
+def post_like_view(request, post_slug):
+    post = get_object_or_404(Post, slug=post_slug)
+
+    if post.likes.filter(id=request.user.id).exists():
+        post.likes.remove(request.user)
+    else:
+        post.likes.add(request.user)
+
+    return redirect(request.META.get('HTTP_REFERER', 'users:profile'))

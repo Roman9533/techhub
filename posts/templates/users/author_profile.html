@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}Профиль {{ author.username }} | TechHub{% endblock %}
+{% block content %}
+<div class="max-w-4xl mx-auto mt-8">    
+
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 flex flex-col sm:flex-row items-center sm:items-start gap-6 mb-10">
+
+        <div class="w-24 h-24 sm:w-32 sm:h-32 rounded-full overflow-hidden border-4 border-white shadow-md shrink-0 bg-slate-100 flex items-center justify-center">
+            {% if author.profile.avatar %}
+                <img src="{{ author.profile.avatar.url }}" alt="{{ author.username }}" class="w-full h-full object-cover">
+            {% else %}
+                <span class="text-4xl font-bold text-slate-400">{{ author.username|make_list|first|upper }}</span>
+            {% endif %}
+        </div>
+
+        <div class="text-center sm:text-left flex-1">
+            <h1  class="text-3xl font-bold text-slate-900">{{ author.username }}</p>
+            <p class="text-sm text-slate-500 mt-1">На проекте с {{ author.date_joined|date:"d M Y" }}</p>
+
+            <div class="mt-4 text-slate-700">
+                {% if author.profile.bio %}
+                    <p>{{ author.profile.bio }}</p>
+                {% else %}
+                    <p class="italic text-slate-400">Пользователь пока не добавл информацию о себе.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="flex items-center gap-4 mt-4">
+        <span class="text-sm text-slate-500"><b class="text-slate-900">{{ author.profile.followers.count }}</b> подписчиков</span>
+        <span class="text-sm text-slate-500"><b class="text-slate-900">{{ author.profile.follows.count }}</b> подпиcок</span>
+    </div>
+
+    {% if request.user.is_authenticated and request.user != author %}
+        <form action="{% url 'users:follow' author.username %}" method="POST" class="mt-4">
+            {% csrf_token %}
+            {% if request.user.profile in author.profile.followers.all %}
+                <button type="submit" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-6 py-3 rounded-xl font-bold transition-colors">
+                    Отписаться
+                </button>
+            {% else %}
+                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-xl font-bold transition-colors">
+                    Подписаться
+                </button>
+            {% endif %}
+        </form>
+    {% endif %}
+    </div>
+
+    <h2 class="text-2xl font-bold text-slate-900 mb-6">Публикации автора ({{ author_posts.count }})</h2>
+
+    <div class="space-y-6">
+        {% for post in author_posts %}
+            <article class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <h3 class="text-x1 font-bold mb-2">
+                    <a href="{% url 'posts:detail' post.slug %}" class="hover:text-blue-600 transition-colors">{{ post.title }}</a>
+                </h3>
+                <p class="text-slate-600 mb-4">{{ post.content|truncatewords:20 }}</p>
+                <div class="text-sm text-slate-500 flex items-center gap-4">
+                    <span>{{ post.created_at|date:"d M Y" }}</span>
+                </div>
+            </article>
+        {% empty %}
+            <p class="text-slate-500 bg-slate-50 p-6 rounded-x1 border border-slate-100">У этого автора пока нет опубликованных статей.</p>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="flex border-b border-slate-200 mb-8">
+    <button id="tab-posts-btn" onclick="switchTab('posts')" class="px-6 py-4 font-bold text-blue-600 border-b-2 border-blue-600 transition-colors">
+        Публикации ({{ author_posts.count }})
+    </button>
+    <button id="tab-likes-btn" onclick="switchTab('likes')" class="px-6 py-4 font-bold text-slate-500 border-b-2 border-transparent hover:text-slate-800 transition-colors">
+        Понравившееся ({{ liked_posts.count }})
+    </button>
+</div>
+
+<div class="relative">
+
+    <div id="tab-posts" class="space-y-6 block">
+        {% for post in author_posts %}
+            <article class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <h3 class="text-x1 font-bold mb-2">
+                    <a href="{% url 'posts:detail' post.slug %}" class="hover:text-blue-600">{{ post.title }}</a>
+                </h3>
+                <p class="text-slate-600">{{ post.content|truncatewords:20 }}</p>
+            </article>
+        {% empty %}
+            <p class="text-slate-500 bg-slate-50 p-6 rounded-x1 text-center">У этого автора пока нет публикаций.</p>
+        {% endfor %}
+    </div>
+
+
+    <div id="tab-likes" class="space-y-6 hidden">
+        {% for post in liked_posts %}
+            <article class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex items-start gap-4">
+                <div class="w-12 h-12 bg-red-50 text-red-500 rounded-full flex items-center justify-center shrink-0">
+                    <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24"><path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
+                </div>
+                <div>
+                    <h3 class="text-x1 font-bold mb-1">
+                        <a href="{% url 'posts:detail' post.slug %}" class="hover:text-blue-600">{{ post.title }}</a>
+                    </h3>
+                    <p class="text-sm text-slate-500">Автор: {{ post.author.username }}</p>
+                </div>
+            </article>
+            {% empty %}
+                <p class="text-slate-500 bg-slate-50 p-6 rounded-x1 text-center">Пользователь пока ничего не оценил.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<script>
+    function switchTab(tabId) {
+        const postsTab = document.getElementById('tab-posts');
+        const likesTab = document.getElementById('tab-likes');
+
+        const postsBtn = document.getElementById('tab-posts-btn');
+        const likesBtn = document.getElementById('tab-likes-btn');
+
+        const activeClass = "px-6 py-4 font-bold text-blue-600 border-b-2 border-blue-600 transition-colors";
+        const inactiveClass ="px-6 py-4 font-bold text-slate-500 border-b-2 border-transparent hover:text-slate-800 transition-colors";
+
+        if (tabId === 'posts') {
+            postsTab.classList.remove('hidden');
+            postsTab.classList.add('block');
+            likesTab.classList.remove('block');
+            likesTab.classList.add('hidden');
+
+            postsBtn.className = activeClass;
+            likesBtn.className = inactiveClass;
+        }else {
+            likesTab.classList.remove('hidden');
+            likesTab.classList.add('block');
+            postsTab.classList.remove('block');
+            postsTab.classList.add('hidden');
+
+            likesBtn.className = activeClass;
+            postsBtn.className = inactiveClass;
+        }
+
+    }
+</script>
+
+{% endblock %}

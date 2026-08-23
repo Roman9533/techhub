@@ -43,9 +43,25 @@
             Удалить
           </a>
         </div>
-        {% endif %}
-      </div>
-  </header>
+    {% endif %}
+
+    <form action="{% url 'posts:like' posts.slug %}" method="POST" class="inline-block">
+      {% csrf_token %}
+      <button type="submit" class="flex items-center gap-2 px-5 py-2 rounded-xl border transition-all
+      {% if request.user in posts.likes.all %}
+        bg-red-50 border-red-200 text-red-500
+      {% else %}
+        bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100 
+      {% endif %}">
+
+      <svg class="w-6 h-6 {% if request.user in posts.likes.all %}fill-current{% else %}fill-none stroke-current stroke-2{% endif %}" viewBox="0 0 24 24">
+          <path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+      </svg>
+
+      <span class="font-bold">{{ posts.total_likes }}</span>
+    </button>
+  </form>
+</header>
 
   <!-- Изображение -->
   {% if posts.image %}
@@ -97,9 +113,85 @@
   <div class="mt-10 pt-6 border-t border-slate-100 flex flex-wrap gap-3">
     <button id="copy-link" class="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 transition">
       Скопировать Ссылку
-       </div>
+    </button>
   </div>
 </article>
+
+<!-- СЕКЦИЯ КОММЕНТАРИЕВ -->
+<div class="max-w-3xl mx-auto mt-12 bg-white rounded-2xl shadow-sm border border-slate-200 p-6 md:p-8">
+    
+    <!-- Динамический подсчет комментариев -->
+    <h3 class="text-2xl font-bold text-slate-900 mb-6">
+        Комментарии ({{ comments.count }})
+    </h3>
+
+    <!-- ФОРМА ДОБАВЛЕНИЯ (Показывать только авторизованным) -->
+    {% if user.is_authenticated %}
+        <form method="POST" class="mb-10">
+            {% csrf_token %}
+            <div class="mb-4">
+              {{ form.body }}
+            </div>
+            <div class="flex justify-end">
+                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-xl font-bold transition-all shadow-sm">
+                    Отправить
+                </button>
+            </div>
+        </form>
+    <!-- БЛОК ДЛЯ ГОСТЕЙ (Показывать только гостям) -->
+    {% else %}
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-6 text-center mb-10">
+            <p class="text-slate-600 mb-4">Только авторизованные пользователи могут оставлять комментарии.</p>
+            <!-- Ссылка на вашу страницу авторизации -->
+            <a href="{% url 'login' %}" class="inline-block bg-blue-600 text-white px-6 py-2 rounded-xl font-semibold hover:bg-blue-700">Войти</a>
+        </div>
+    {% endif %}
+
+    <!-- ЛЕНТА КОММЕНТАРИЕВ -->
+    <div class="space-y-6">
+        
+        <!-- Зацикливание списка комментариев -->
+        {% for comment in comments %}
+            <div class="flex gap-4">
+                <a href="{% url 'users:profile' comment.author.username %}" class="shrink-0">
+                  {% if comment.author.profile.avatar %}
+                    <img src="{{ comment.author.profile.avatar.url }}" alt="{{ comment.author.username }}" class="w-10 h-10 rounded-full object-cover border border-slate-200">
+                  {% else %}
+                  <div class="w-10 h-10 rounded-full shrink-0  bg-slate-800 flex items-center justify-center font-bold text-slate-500 uppercase">
+                      {{ comment.author.username|make_list|first|upper }}
+                  </div>
+                  {% endif %}
+              </a>
+                  <!-- Аватарка (Первая буква имени автора) !-->
+                <div class="w-10 h-10 shrink-0 rounded-full bg-slate-200 flex items-center justify-center font-bold text-slate-500 uppercase">
+                    {{ comment.author.username|slice:":1" }}
+                </div>
+                
+                <!-- Контент комментария -->
+                <div class="flex-1 bg-slate-50 p-4 rounded-2xl rounded-tl-none border border-slate-100">
+                    <div class="flex justify-between items-center mb-2">
+                        <!-- Имя автора со ссылкой на профиль (если есть) -->
+                        <a href="{% url 'users:profile' comment.author.username %}" class="font-bold text-slate-900 hover:text-blue-600 transition-colors">
+                            {{ comment.author.username }}
+                        </a>
+                        <!-- Красивая дата (например: 11 августа 2026 г. 19:44) -->
+                        <span class="text-xs text-slate-400">
+                            {{ comment.created_at|date:"d E Y в H:i" }}
+                        </span>
+                    </div>
+                    <!-- Текст комментария -->
+                    <p class="text-slate-700 text-sm leading-relaxed whitespace-pre-line">
+                        {{ comment.body }}
+                    </p>
+                </div>
+            </div>
+        {% empty %}
+            <!-- Если комментариев нет -->
+            <p class="text-slate-500 text-center italic">Пока нет ни одного комментария. Будьте первым!</p>
+        {% endfor %}
+
+    </div>
+</div>
 
 {% endblock content %}
 
