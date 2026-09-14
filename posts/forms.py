@@ -4,7 +4,7 @@ from .models import Post, Comment
 class PostForm(forms.ModelForm):
     class Meta:
         model = Post
-        fields = ['title', 'cover_image', 'content', 'is_published']
+        fields = ['title', 'cover_image', 'tags', 'content', 'is_published']
 
     widgets = {
         'cover_image': forms.ClearableFileInput(attrs={
@@ -19,6 +19,10 @@ class PostForm(forms.ModelForm):
             'class': 'w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 outline-none transition-all',
             'placeholder': 'Напишите текст статьи здесь...'
         }),
+        'tags': forms.SelectMultiple(attrs={
+            'class': 'w-full px-4 py-3 rounded-x1 border border-slate-300 focus:border-blue-500 focus:ring-2 outline-none transition-all',
+            'size': '3',
+        }),
         'is_published': forms.CheckboxInput(attrs={
             'class': 'w-5 h-5 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 cursor-pointer'
         })
@@ -27,7 +31,8 @@ class PostForm(forms.ModelForm):
     labels = {
         'title': 'Заголовок публикации',
         'content': 'Текст публикации',
-        'is_published': 'Опубликовать сразу?'
+        'is_published': 'Опубликовать сразу?',
+        'tags': 'Выберите тэги'
     }
 
 class CommentForm(forms.ModelForm):

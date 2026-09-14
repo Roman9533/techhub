@@ -1,23 +1,61 @@
+from django.core.paginator import Paginator
+from django.template.loader import render_to_string
 from django.shortcuts import render, get_object_or_404, redirect
 from django.http import HttpResponseForbidden
+from django.shortcuts import render
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
-from .models import Post
+from django.http import JsonResponse
+from django.db.models import Q, Count
+from .models import Post, Tag
 from .forms import PostForm, CommentForm
 
-def post_list_view(request):
+def post_list_view(request, tag_slug=None):
     feed_type = request.GET.get('feed', 'all')
+    author_username = request.GET.get('author')
+    tag_slug = request.GET.get('tag')
+    tag = None 
 
-    if feed_type == 'following' and request.user.is_authenticated:
-        posts = Post.objects.filter(
+    if author_username:
+        # Если передан автор, показываем только его опубликованные статьи
+        posts_request = Post.objects.filter(
+            is_published=True, 
+            author__username=author_username
+        ).order_by('-created_at')
+    elif feed_type == 'following' and request.user.is_authenticated:
+        posts_request = Post.objects.filter(
             is_published=True,
             author__profile__in=request.user.profile.follows.all()
         ).order_by('-created_at')
     else:
-        posts = Post.objects.filter(is_published=True).order_by('-created_at')
+        posts_request = Post.objects.filter(is_published=True).order_by('-created_at')
+
+    if tag_slug:
+        tag = get_object_or_404(Tag, slug=tag_slug)
+        posts_request = posts_request.filter(tags__in=[tag])
+
+    paginator = Paginator(posts_request, 5)
+
+    page_number = request.GET.get('page', 1)
+
+    page_obj = paginator.get_page(page_number)
+
+    is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+
+    if is_ajax:
+        html = render_to_string('includes/post_card.html', {'posts': page_obj}, request=request)
+
+        return JsonResponse({
+            'html': html,
+            'has_next': page_obj.has_next()
+        })
 
     context = {
-        'posts': posts,
-        'feed_type': feed_type
+
+        'posts': page_obj,
+        'feed_type': feed_type,
+        'selected_author': author_username,
+        'tag': tag
     }
 
     return render(request, 'posts/post_list.html', context)
@@ -59,6 +97,7 @@ def post_create_view(request):
             # Вручную добавляем текущего авторизованного пользователя как автора
             new_post.author = request.user
             new_post.save()
+            form.save_m2m()
 
             return redirect('posts:detail', post_slug=new_post.slug)
     else:
@@ -111,4 +150,40 @@ def post_like_view(request, post_slug):
     else:
         post.likes.add(request.user)
 
-    return redirect(request.META.get('HTTP_REFERER', 'users:profile'))
+    return redirect(request.META.get('HTTP_REFERER', 'posts:list'))
+
+def api_search_posts(request):
+    query = request.GET.get('q','').strip()
+
+    if len(query) < 2:
+        return JsonResponse({'results': []})
+
+    posts = Post.objects.filter(
+        Q(title__icontains=query) | Q(content__icontains=query),
+        is_published=True
+
+
+    ).order_by('-created_at')[:5]
+
+    results = []
+    for post in posts:
+        results.append({
+            'title': post.title,
+            'url': f"/{post.slug}/",
+            'image': post.cover_image.url if post.cover_image else '/static/images/placeholder.jpg',
+            'author': post.author.username
+        })
+    return JsonResponse({'results': results})
+
+
+def author_list_view(request):
+    User = get_user_model()
+    
+    
+    authors = User.objects.annotate(
+        posts_count=Count('posts', filter=Q(posts__is_published=True))
+    ).filter(posts_count__gt=0).order_by('-posts_count')
+    
+    return render(request, 'posts/authors_list.html', {'authors': authors})
+
+

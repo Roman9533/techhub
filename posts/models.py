@@ -1,51 +1,61 @@
+import uuid
 from django.db import models
 from django.utils.text import slugify
-from django.contrib.auth.models import User
 from django.conf import settings
 from unidecode import unidecode
-import uuid
-
 
 # --- АБСТРАКТНАЯ БАЗОВАЯ МОДЕЛЬ ---
 class TimeStampedModel(models.Model):
     """
-    АБСТРАКТНАЯ БАЗОВЫЙ КЛАСС.
+    Абстрактный базовый класс. 
     Обеспечивает дочерние классы полями даты создания и изменения.
     """
-    # auto_now_add=True: Записывает время ТОЛЬКО при SQL INSERT
     created_at = models.DateTimeField(auto_now_add=True, db_index=True, verbose_name="Дата создания")
-    # auto_now=True: Обновляет время при КАЖДОМ вызове метода .save() (SQL UPDATE)
     updated_at = models.DateTimeField(auto_now=True, verbose_name="Дата изменения")
 
     class Meta:
-        # КРИТИЧЕСКИЙ ВАЖНЫЙ ФЛАГ. Запрещает создание таблицы в БД.
         abstract = True
+
+
+# --- МОДЕЛЬ ТЕГА ---
+class Tag(models.Model):
+    name = models.CharField(max_length=50, unique=True, verbose_name="Название")
+    slug = models.SlugField(max_length=50, unique=True, verbose_name="URL-имя")
+
+    class Meta:
+        verbose_name = "Тег"
+        verbose_name_plural = "Теги"
+
+    def __str__(self):
+        return self.name
 
 
 # --- БАЗОВАЯ МОДЕЛЬ ПУБЛИКАЦИИ ---
 class Post(TimeStampedModel):
     """
-        Модель публикации (Статьи)
-        Наследует created_at и updated_at от TimeStampedModel
+    Модель публикации (Статьи).
+    Наследует created_at и updated_at от TimeStampedModel.
     """
-    # editable=False: Запрещает изменение ID в админке или формах.
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-
     cover_image = models.ImageField(
-        upload_to='posts/covers/%Y/%m/',
-        blank=True,
-        null=True,
+        upload_to='posts/covers/%Y/%m/', 
+        blank=True, 
+        null=True, 
         verbose_name="Обложка"
     )
-
-    # settings.AUTH_USER_MODEL: вернет строку 'auth.User'
-    # on_delete=models.CASCADE: если удалят пользователя, все его статьи исчезнут из базы
-    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='posts', verbose_name='Автор')
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL, 
+        on_delete=models.CASCADE, 
+        related_name='posts', 
+        verbose_name='Автор'
+    )
     title = models.CharField(max_length=255, verbose_name="Заголовок")
-    # allow_unicode=True: позволяет использовать кирилцу в URL
     slug = models.SlugField(max_length=255, unique=True, verbose_name="URL-слаг")
     content = models.TextField(verbose_name="Содержимое публикации")
-    likes = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='liked_posts', blank=True)
+    
+    # Переименовано в tags (множественное число) для семантики
+    tags = models.ManyToManyField(Tag, blank=True, related_name="posts", verbose_name="Теги")
+    likes = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='liked_posts', blank=True, verbose_name="Лайки")
     is_published = models.BooleanField(default=True, db_index=True, verbose_name="Опубликовано")
 
     class Meta:
@@ -55,26 +65,45 @@ class Post(TimeStampedModel):
 
     def __str__(self) -> str:
         return self.title
-    
+
+    def total_likes(self):
+        return self.likes.count()
+
     def save(self, *args, **kwargs):
+        # Автоматическая генерация уникального слага при создании
         if not self.slug:
-            self.slug = slugify(unidecode(self.title))
+            base_slug = slugify(unidecode(self.title))
+            slug = base_slug
+            # Простая защита от дубликатов слага в БД
+            num = 1
+            while Post.objects.filter(slug=slug).exists():
+                slug = f"{base_slug}-{num}"
+                num += 1
+            self.slug = slug
+            
         super().save(*args, **kwargs)
 
 
-class Comment(models.Model):
-    post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name='comments', verbose_name='Статья')
-    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='comments', verbose_name='Автор')
-    body = models.TextField(max_length=500, verbose_name='Текст комунтарил')
-    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Время создания')
+# --- МОДЕЛЬ КОММЕНТАРИЯ ---
+class Comment(TimeStampedModel):  # Теперь наследуется от TimeStampedModel
+    post = models.ForeignKey(
+        Post, 
+        on_delete=models.CASCADE, 
+        related_name='comments', 
+        verbose_name='Статья'
+    )
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL, 
+        on_delete=models.CASCADE, 
+        related_name='comments', 
+        verbose_name='Автор'
+    )
+    body = models.TextField(max_length=500, verbose_name='Текст комментария')
 
     class Meta:
-        ordering = ['-created_at']
         verbose_name = 'Комментарий'
-        verbose_name_plural = 'Комментарий'
+        verbose_name_plural = 'Комментарии'  # Исправлено множественное число
+        ordering = ['-created_at']
 
     def __str__(self):
-        return f"Коментарий от {self.author.username} к {self.post.title}"
-
-
-        
+        return f"Комментарий от {self.author.username} к {self.post.title}"

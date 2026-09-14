@@ -27,5 +27,78 @@
     {% include "components/footer.html" %}
 
     {% block extra_js %}{% endblock extra_js %}
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            const searchInput = document.getElementById('search-input');
+            const searchDropdown = document.getElementById('search-dropdown');
+            const resultsList = document.getElementById('search-results-list');
+            const emptyState = document.getElementById('search-empty');
+            const spinner = document.getElementById('search-spinner');
+
+            let timeoutId = null;
+
+
+            searchInput.addEventListener('input', function(e) {
+                const query = e.target.value.trim();
+
+                clearTimeout(timeoutId);
+
+                if (query.length < 2) {
+                    searchDropdown.classList.add('hidden');
+                    searchDropdown.classList.remove('flex');
+                    return;
+                }
+
+                spinner.classList.remove('hidden');
+
+                timeoutId = setTimeout(() => {
+
+                    fetch(`/api/search/?q=${encodeURIComponent(query)}`)
+                        .then(response => response.json())
+                        .then(data => {
+                            spinner.classList.add('hidden');
+
+                            resultsList.innerHTML = '';
+
+                            if (data.results.length > 0) {
+
+                                emptyState.classList.add('hidden');
+
+                                data.results.forEach(post => {
+                                    const li = document.createElement('li');
+                                    li.innerHTML = `
+                                    <a href="${post.url}" class="flex items-center gap-4 p-3 hover:bg-slate-50 transition-colors group">
+                                        <img src="${post.image}" alt="" class="w-12 h-12 rounded-lg object-cover border border-slate-200">
+                                        <div class="flex-1 min-w-0">
+                                            <h4 class="text-sm font-bold text-slate-900 truncate group-hover:text-blue-600">${post.title}</h4>
+                                            <p class="text-xs text-slate-500 mt-0.5">Автор: ${post.author}</p>
+                                        </div>
+                                    </a>
+                                    `;
+                                    resultsList.appendChild(li);
+                                });
+                            }else {
+
+                                emptyState.classList.remove('hidden');
+
+                            }
+
+                            searchDropdown.classList.remove('hidden');
+                            searchDropdown.classList.add('flex');
+                        });
+                }, 300);
+            });
+
+
+            document.addEventListener('click', function(event) {
+                const searchContainer = document.getElementById('search-container');
+                if (!searchContainer.contains(event.target)) {
+                    searchDropdown.classList.add('hidden');
+                    searchDropdown.classList.remove('flex');
+                }
+            });
+        });
+    </script>
 </body>
 </html>

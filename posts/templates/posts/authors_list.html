@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% load post_tags %}
+
+{% block content %}
+<div class="bg-slate-50 min-h-screen py-12">
+    <div class="container mx-auto px-6">
+        <h1 class="text-3xl font-bold text-slate-900 mb-2">Авторы сообщества</h1>
+        <p class="text-slate-500 mb-8">Пользователи, которые делятся своими знаниями и опытом.</p>
+        
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            {% for author in authors %}
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex flex-col items-center text-center transition-all hover:shadow-md">
+                    <!-- Аватар -->
+                    <div class="mb-4">
+                        {% user_avatar author "w-20 h-20 text-xl rounded-full" %}
+                    </div>
+                    
+                    <!-- Имя пользователя со ссылкой на профиль -->
+                    <a href="{% url 'posts:list' %}?author={{ author.username }}" class="font-bold text-lg text-slate-800 hover:text-blue-600 transition-colors">
+                        {{ author.username }}
+                    </a>
+                    
+                    <!-- Количество статей -->
+                    <span class="mt-2 px-3 py-1 bg-blue-50 text-blue-600 text-xs font-semibold rounded-full">
+                        {{ author.posts_count }} публикаций
+                    </span>
+                </div>
+            {% empty %}
+                <div class="col-span-full text-center py-12 bg-white rounded-2xl border border-slate-100">
+                    <p class="text-slate-500">Авторы еще не написали ни одной статьи.</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
